@@ -1,0 +1,63 @@
+/*
+|--------------------------------------------------------------------------
+| variables.css — Design Tokens (AQMS BBSPJIS)
+|--------------------------------------------------------------------------
+| Sumber tunggal untuk semua warna/spacing/tipografi. Jangan hardcode nilai
+| baru di file CSS lain — tambahkan token baru di sini dulu kalau memang
+| perlu, sesuai design.md §2.1.
+*/
+
+:root {
+  /* Warna */
+  --color-primary: #1E6FD9;
+  --color-primary-dark: #144D99;
+  --color-bg: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E9F0;
+  --color-text-primary: #1A2332;
+  --color-text-secondary: #6B7684;
+
+  --color-status-normal-bg: #E7F7EE;
+  --color-status-normal-text: #1E8A4C;
+  --color-status-warning-bg: #FFF3E0;
+  --color-status-warning-text: #B96A00;
+  --color-status-critical-bg: #FDE8E8;
+  --color-status-critical-text: #D22F2F;
+
+  --color-live-dot: #1E8A4C;
+  --color-offline: #9AA3AF;
+  --color-chip-bg: #EEF2F7;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  /* Radius & Shadow */
+  --radius-card: 12px;
+  --radius-badge: 999px;
+  --radius-input: 8px;
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06);
+
+  /* Tipografi */
+  --font-base: 'Inter', 'Segoe UI', sans-serif;
+  /* UPDATE (UI fix — judul headbar kurang menonjol): token baru khusus
+     judul aplikasi (.h-app-title, dipakai di header & login-card).
+     Fallback tetap --font-base kalau webfont belum sempat termuat,
+     jadi tidak ada layout shift/tofu font. Lihat catatan lengkap di
+     layout/partials/head.blade.php. */
+  --font-heading: 'Plus Jakarta Sans', var(--font-base);
+  --text-display: 38px;
+  --text-h1: 20px;
+  --text-h2: 16px;
+  --text-body: 14px;
+  --text-label: 11px;
+  --text-caption: 12px;
+
+  /* Breakpoint (dipakai sebagai referensi komentar, CSS custom property
+     tidak bisa dipakai langsung di media query) */
+  --bp-tablet: 640px;
+  --bp-desktop: 1024px;
+}

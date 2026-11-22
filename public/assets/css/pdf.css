@@ -1,0 +1,145 @@
+/*
+|--------------------------------------------------------------------------
+| pdf.css — Stylesheet khusus template DomPDF
+|--------------------------------------------------------------------------
+| DomPDF (via barryvdh/laravel-dompdf) TIDAK konsisten mendukung CSS custom
+| properties (var(--...)) maupun flexbox/grid modern — file ini SENGAJA
+| pakai nilai literal (bukan var() dari variables.css) meski nama class-nya
+| SAMA dengan app.css (design.md §10). Kalau token utama berubah di
+| variables.css, update juga nilai yang sama di sini secara manual.
+|
+| Dipakai lewat resources/views/pdf/*.blade.php, di-inline ke tag style HTML
+| pakai file_get_contents() — bukan tag link eksternal (DomPDF lebih andal
+| baca CSS inline langsung di dokumennya).
+|
+| PENTING (bug nyata yang pernah kejadian — teks bocor muncul di pojok kiri
+| atas PDF): karena SELURUH ISI FILE INI ditempel apa adanya ke elemen style
+| di HTML, JANGAN PERNAH menulis kurung sudut yang menyerupai tag HTML di
+| manapun dalam file ini, TERMASUK di dalam komentar CSS — parser DomPDF
+| naif, bisa salah kira itu penutup blok style sungguhan dan bocor jadi
+| teks halaman. Kalau perlu menyebut nama elemen HTML, tulis tanpa kurung
+| sudut (mis. "elemen style", bukan bentuk tag-nya).
+*/
+
+/*
+   Margin halaman direalisasikan lewat `padding` di `.pdf-page` (lihat
+   class-nya di bawah), BUKAN `@page { margin }` — @page margin TIDAK
+   KONSISTEN dihormati oleh versi DomPDF yang dipakai project ini
+   (keterbatasan dompdf/dompdf yang cukup dikenal, terutama versi lama
+   yang dipasang bareng PHP 7.2/Laravel 6). `padding` cuma box model CSS
+   biasa, PASTI dihormati DomPDF versi apapun. @page diset margin 0 supaya
+   tidak ada 2 sumber margin (dobel/bentrok).
+
+   Nilai padding aktual (15mm/20mm) ada di rule `.pdf-page` di bawah —
+   lihat catatan di sana untuk riwayat & alasan nilainya. body
+   margin/padding di-nolkan supaya tidak ada spasi ganda dari default
+   browser + @page.
+*/
+
+@page {
+  margin: 0;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Helvetica', 'Arial', sans-serif;
+  font-size: 12px;
+  color: #1A2332;
+}
+
+/* Dipakai oleh pdf/laporan-cetak.blade.php untuk memotong 2 halaman jadi
+   2 halaman fisik yang benar di DomPDF (satu dokumen, bukan 2 file HTML
+   ditempel). Halaman terakhir TIDAK diberi page-break-after supaya tidak
+   ada halaman ke-3 kosong.
+
+   padding: 15mm DI SINI (bukan lagi di @page) yang sekarang jadi
+   margin sesungguhnya — lihat catatan BUG FIX di atas kenapa
+   dipindah dari @page. box-sizing: border-box supaya padding tidak
+   menambah lebar total di luar ukuran kertas A4. */
+/*
+   Tinggi `.pdf-page` TIDAK dipatok (bukan height:297mm, bukan pula
+   min-height:297mm — dua-duanya SUDAH DICOBA & GAGAL, lihat penjelasan
+   di bawah) — dibiarkan mengikuti isinya apa adanya (auto), sama seperti
+   dokumen HTML biasa. `page-break-after: always` SUDAH CUKUP untuk
+   memisah halaman 1 & 2 secara logis, tanpa bantuan height sama sekali.
+
+   KENAPA height/min-height dicoba dulu lalu gagal: awalnya .pdf-page
+   dipatok height:297mm (+ position:relative, footer position:absolute;
+   bottom:0) supaya footer "Halaman X dari Y" presisi nempel di tepi
+   bawah kertas. Ini jalan untuk data dummy, tapi begitu data ASLI dari
+   database dipakai (nama perusahaan/lokasi/catatan yang panjangnya
+   bervariasi), konten actual jadi SEDIKIT LEBIH TINGGI dari 297mm yang
+   dipatok — `height` (beda dari `min-height`) tidak memotong kelebihan,
+   box tetap dipaksa "seolah" 297mm untuk page-break, tapi konten meluber
+   ke halaman fisik BARU (nyaris kosong) SEBELUM page-break-after
+   menandai halaman logis berikutnya lagi — hasilnya 4 halaman fisik
+   untuk 2 halaman logis. Diganti height:297mm ke min-height:297mm cuma
+   MENUNDA masalah yang sama (bug ini muncul lagi begitu konten makin
+   panjang, mis. setelah tabel ketidakpastian ditambahkan).
+
+   FIX FINAL: berhenti memaksa tinggi .pdf-page sama sekali. Konsekuensi:
+   footer TIDAK BISA lagi presisi nempel di tepi bawah kertas fisik (itu
+   perlu height dipatok, sumber masalahnya) — footer sekarang elemen
+   BIASA di akhir konten (position statis, bukan absolute), tampil tepat
+   setelah konten berakhir. PERTUKARAN DISENGAJA: kehilangan sedikit
+   kerapian visual footer, demi JAMINAN PDF selalu 2 halaman fisik apapun
+   panjang datanya. Kalau footer presisi di tepi bawah dibutuhkan lagi,
+   perlu solusi DomPDF berbeda (header/footer callback bawaan lewat opsi
+   Facade::setOption, bukan CSS position:absolute+height dipatok seperti
+   sebelumnya) — diskusikan dulu sebelum diterapkan.
+
+   Footer "Halaman X dari Y" ITU SENDIRI sudah dihapus total (TODO #6) —
+   padding sekarang asimetris by design: atas 20mm (lebih lega, konten
+   tidak mepet tepi atas), kanan/kiri/bawah 15mm (kanan-kiri sama supaya
+   konten center horizontal). Kalau nilainya diubah lagi, samakan juga
+   padding .print-preview-page di app.css §14 (skala kira-kira 3.78px
+   per mm: 20mm jadi 76px, 15mm jadi 57px) supaya preview layar tetap
+   identik dengan PDF asli.
+*/
+/* Logo 184x54/cell196 diperkecil ke 130x38/cell142 (rasio ~3.4:1, pas
+   untuk rasio KEDUA logo ~3.37:1 & ~3.60:1). Ruang yang dibebaskan
+   dipakai naikkan .pdf-report-header__title (9px jadi 13px). Perhitungan
+   lengkap di app.css §14 (scope :root) — WAJIB diubah bersamaan di
+   app.css & pdf.css kalau berubah lagi. */
+.pdf-report-header-table .pdf-report-header__logo-cell { width: 142px; text-align: center; }
+.pdf-report-header-table .pdf-report-header__logo-cell--left { padding-left: 16px; }
+.pdf-report-header-table .pdf-report-header__logo-cell--right { padding-right: 16px; }
+.pdf-report-header__logo { width: 130px; height: 38px; }
+.pdf-report-header__logo--placeholder { display: inline-block; width: 130px; height: 38px; background: #EEF2F7; border-radius: 8px; }
+.pdf-report-header__title-cell { text-align: center; }
+.pdf-report-header__title { font-size: 13px; font-weight: bold; line-height: 1.25; margin: 0; white-space: nowrap; }
+
+.pdf-metadata-grid { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 16px; }
+.pdf-metadata-grid > tr > td { vertical-align: top; padding: 0; }
+.pdf-metadata-grid__col { width: 50%; }
+.pdf-metadata-grid__gap { width: 24px; }
+.pdf-metadata-grid__inner { width: 100%; border-collapse: collapse; }
+.pdf-metadata-grid__inner td { border: none; padding: 2px 0; vertical-align: top; }
+.pdf-metadata-grid .meta-label { font-weight: bold; width: 150px; white-space: nowrap; } /* UI FIX: dinaikkan dari 130px, lihat pdf-metadata-grid.blade.php untuk konteks label "Tanggal / Jam Mulai" & "Tanggal / Jam Selesai" yang lebih panjang */
+.pdf-metadata-grid .meta-colon { width: 12px; }
+
+.pdf-data-table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 16px; }
+.pdf-data-table th, .pdf-data-table td { border: 1px solid #E5E9F0; padding: 4px 6px; text-align: center; }
+.pdf-data-table th { background: #F5F7FA; font-weight: bold; }
+.pdf-data-table th small { display: block; font-weight: normal; color: #6B7684; }
+
+.pdf-statistics-table__title { font-size: 15px; font-weight: bold; text-align: center; margin: 0 0 16px; }
+.pdf-statistics-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 16px; }
+.pdf-statistics-table th, .pdf-statistics-table td { border: 1px solid #E5E9F0; padding: 6px 8px; text-align: center; }
+.pdf-statistics-table th { background: #F5F7FA; font-weight: bold; }
+.pdf-statistics-table td:first-child, .pdf-statistics-table th:first-child { text-align: left; font-weight: bold; }
+
+.pdf-notes-box { margin-bottom: 16px; }
+.pdf-notes-box__label { font-size: 12px; font-weight: bold; margin: 0 0 4px; }
+.pdf-notes-box__area { border: 1px solid #E5E9F0; min-height: 64px; }
+
+.pdf-signature-block { width: 100%; border-collapse: collapse; text-align: center; font-size: 11px; margin-top: 24px; }
+.pdf-signature-block td { border: none; padding: 2px 24px; vertical-align: top; width: 50%; }
+.pdf-signature-block .sig-space { display: block; height: 56px; }
+
+/* .pdf-page-footer DIHAPUS (TODO #6) -- footer "Halaman X dari Y"
+   sudah tidak dipakai lagi di manapun, lihat pdf/laporan-cetak.blade.php. */

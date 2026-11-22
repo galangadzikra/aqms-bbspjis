@@ -1,0 +1,2116 @@
+/*
+|--------------------------------------------------------------------------
+| app.css — AQMS BBSPJIS
+|--------------------------------------------------------------------------
+| Semua style di sini memakai token dari variables.css (wajib load variables.css
+| SEBELUM file ini). Jangan hardcode warna/spacing baru di sini — tambahkan
+| token baru di variables.css dulu kalau memang perlu (design.md §2.1, §7.2).
+|
+| Daftar isi (cari komentar "== NAMA ==" untuk lompat ke bagian):
+|   1.  Reset & Base
+|   2.  Layout Umum (page shell, container)
+|   3.  Header (expanded & compact varian)
+|   4.  Admin Profile Chip
+|   5.  Footer (standar & admin)
+|   6.  Breadcrumb
+|   7.  Status Badge
+|   8.  Parameter Card
+|   9.  Summary Bar
+|   10. Info Panel
+|   11. Auth (Login Card)
+|   12. Report — Filter Panel, Table, Icon Action Button
+|   13. Report Form & Preview Panel (Pengaturan Laporan)
+|   14. Print Preview (halaman penuh, versi layar)
+|   15. Utility & State (loading, empty, offline)
+|   16. Responsive
+*/
+
+/* ========================================================================
+   1. RESET & BASE
+   ===================================================================== */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-base);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--color-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+img { max-width: 100%; display: block; }
+
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
+
+/* Fokus keyboard terlihat jelas di semua elemen interaktif (design.md §13) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Hormati preferensi pengguna yang minta animasi diminimalkan (mis.
+   efek hover parameter-card di §8) — accessibility, bukan cuma gaya. */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* --font-heading (Plus Jakarta Sans) dipakai untuk judul aplikasi
+   (bukan --font-base/Inter) — lebih menonjol dari teks body. Weight
+   600 (bukan 700 — 700 terlihat terlalu tebal dibanding elemen lain),
+   letter-spacing tipis biar tetap lega. Dipakai di header (semua
+   halaman) & login-card. */
+.h-app-title {
+  font-family: var(--font-heading);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.h-app-subtitle {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* ========================================================================
+   2. LAYOUT UMUM
+   ===================================================================== */
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-lg) var(--space-xl);
+}
+
+.page-main--admin { max-width: 1280px; }
+
+/* ========================================================================
+   3. HEADER (expanded & compact)
+   ===================================================================== */
+.app-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* .app-header__inner grid 3 kolom (kiri=logo, tengah=judul, kanan=aksi)
+   — kolom kiri/kanan `auto` (selebar isi), tengah `1fr` menampung &
+   men-center judul. Berlaku sama untuk KEDUA varian header (satu file
+   header.blade.php, design.md §4), otomatis konsisten di semua halaman. */
+.app-header__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+/* Judul aplikasi di header — dipakai di SEMUA halaman lewat
+   header--expanded/compact (design.md §4). Sekarang jadi kolom
+   tengah tersendiri (bukan lagi menempel di grup logo), rata tengah
+   secara horizontal, dan pakai --font-heading (Plus Jakarta Sans)
+   supaya lebih menonjol dibanding font body biasa (lihat
+   variables.css & head.blade.php). Tetap terpotong rapi dengan
+   ellipsis kalau ruang sempit, tidak pernah wrap ganda/menabrak
+   kolom kiri-kanan. */
+.app-header__titles {
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.app-header__titles .h-app-title,
+.app-header__titles .h-app-subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------
+   Dual logo (Kementerian Perindustrian + BBSPJIS) —
+   components/layout/brand-logos.blade.php. SATU partial dipakai di
+   header (kiri, semua halaman & varian) dan di login-card (tengah, di
+   atas judul) lewat modifier class ini, supaya markup logo tidak
+   disalin-tempel di beberapa tempat (agents.md §6.1, §7.2).
+   ------------------------------------------------------------------ */
+.brand-logos {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+/* PENTING (keseimbangan logo): rasio aspek kemenperin.png (≈3.37:1) &
+   bbspjis.png (≈3.60:1) beda — width tetap + height tetap dulu bikin
+   logo ter-squish, "besar sebelah". Fix: height tetap, width auto,
+   object-fit:contain (rasio asli terjaga); max-width cuma pengaman
+   layout, bukan pemaksa lebar.
+
+   Ukuran final header: 26px tinggi, gap --space-sm (setelah 2x
+   pengecilan bertahap dari 40px, gap disesuaikan tiap kali). Login
+   pakai ukuran sendiri lewat .brand-logos--login, tidak ikut mengecil
+   bareng header. */
+.brand-logos__logo {
+  height: 26px;
+  width: auto;
+  max-width: 110px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.brand-logos__divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-border);
+}
+
+/* --- varian login (login-card, tengah, di atas judul) ---
+   UPDATE (permintaan langsung Mitchel: "logo dikecilkan sedikit"):
+   52px -> 40px, max-width ikut diseimbangkan proporsional. */
+.brand-logos--login {
+  justify-content: center;
+  margin: 0 auto var(--space-md);
+}
+
+.brand-logos--login .brand-logos__logo {
+  height: 40px;
+  width: auto;
+  max-width: 170px;
+}
+
+@media (max-width: 640px) {
+  .app-header__brand .brand-logos__logo--bbspjis,
+  .app-header__brand .brand-logos__divider {
+    display: none;
+  }
+}
+
+/* header--compact tidak pernah wrap (nowrap) supaya nav tetap 1 baris —
+   sembunyikan logo BBSPJIS (wordmark lebar) lebih awal di lebar tablet
+   supaya nav & profile chip tidak berdesakan. Logo Kemenperin tetap ada. */
+@media (max-width: 900px) {
+  .app-header--compact .brand-logos__logo--bbspjis,
+  .app-header--compact .brand-logos__divider {
+    display: none;
+  }
+}
+
+/* --- varian expanded (Dashboard Public) --- */
+.app-header--expanded .app-header__titles .h-app-title { line-height: 1.25; }
+
+.app-header__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.app-header__datetime {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* --- varian compact (Administrator, 1 baris) --- */
+.app-header--compact .h-app-title { font-size: var(--text-h2); }
+
+/* UI FIX (judul headbar dibuat center): nav DASHBOARD/ADMIN/HISTORY
+   sekarang jadi bagian dari .app-header__right (kolom kanan grid),
+   sejajar di sebelah kiri admin-profile-chip — sebelumnya nav
+   sendirian yang mengambil ruang tengah (flex:1) sehingga judul harus
+   tampil di grup logo kiri. Sekarang ruang tengah yang center itu
+   dipakai judul aplikasi (lihat .app-header__titles), jadi nav
+   dipindah ke kanan tanpa mengubah rute/urutan link sama sekali. */
+.app-header__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.app-header__nav-link {
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-text-secondary);
+  padding: var(--space-xs) var(--space-xs);
+  border-bottom: 2px solid transparent;
+}
+
+.app-header__nav-link:hover { color: var(--color-primary); text-decoration: none; }
+
+.app-header__nav-link.is-active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+/* ========================================================================
+   4. ADMIN PROFILE CHIP
+   ===================================================================== */
+.admin-profile-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  background: var(--color-chip-bg);
+  border-radius: var(--radius-badge);
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-xs);
+}
+
+.admin-profile-chip__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-profile-chip__meta {
+  text-align: right;
+  line-height: 1.2;
+}
+
+.admin-profile-chip__name {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.admin-profile-chip__role {
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.admin-profile-chip__logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.admin-profile-chip__logout:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--color-status-critical-text);
+}
+
+/* ========================================================================
+   5. FOOTER
+   ===================================================================== */
+.app-footer {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-md) var(--space-lg);
+  text-align: center;
+}
+
+.app-footer__text {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.app-footer__links {
+  margin-top: var(--space-xs);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.app-footer__links a {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.app-footer__links a:hover { color: var(--color-primary); }
+
+/* ========================================================================
+   6. BREADCRUMB
+   ===================================================================== */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-md);
+}
+
+.breadcrumb a { color: var(--color-text-secondary); }
+.breadcrumb a:hover { color: var(--color-primary); }
+
+.breadcrumb__separator { color: var(--color-border); }
+
+.breadcrumb__current {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+/* ========================================================================
+   7. STATUS BADGE
+   ===================================================================== */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-badge);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* UI ADD: transisi halus kalau status berubah saat runtime (mis.
+     lewat update AJAX di masa depan) — bukan cuma statis dari render
+     server pertama kali. */
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.status-badge--normal {
+  background: var(--color-status-normal-bg);
+  color: var(--color-status-normal-text);
+}
+
+.status-badge--peringatan {
+  background: var(--color-status-warning-bg);
+  color: var(--color-status-warning-text);
+}
+
+.status-badge--kritis {
+  background: var(--color-status-critical-bg);
+  color: var(--color-status-critical-text);
+}
+
+/* UPDATE (permintaan langsung Mitchel, dashboard live data: "kalau
+   alat tidak hidup, terisi (-) semua"): pill netral abu-abu untuk
+   "tidak ada data" — lihat catatan lengkap di status-badge.blade.php
+   kenapa ini BUKAN status ke-4 resmi (design.md §2.1/§5.1 masih 3). */
+.status-badge--kosong {
+  background: var(--color-chip-bg);
+  color: var(--color-text-secondary);
+}
+
+/* ========================================================================
+   8. PARAMETER CARD
+   ===================================================================== */
+.parameter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+/* Efek hover 6 kartu parameter — 1 aturan di sini berlaku otomatis ke
+   ke-6 kartu di Dashboard Public & Home Admin (component sama,
+   parameter-card.blade.php). Efek sengaja halus (translateY kecil +
+   shadow naik dikit, 0.15s) sesuai prinsip "tidak ada animasi
+   mengganggu" (design.md §1, §13). */
+/* Layout kartu jadi flex column (header tetap atas,
+   .parameter-card__value dapat flex:1 supaya angka besar otomatis
+   ke-tengah vertikal + baris MIN/RATA-RATA/MAKS otomatis terdorong ke
+   dasar kartu) — dulu block biasa bikin sisa ruang kosong menumpuk di
+   bawah, bukan tersebar merata. Tanpa height/margin manual yang rapuh. */
+.parameter-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.3s ease;
+}
+
+.parameter-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.12);
+  border-color: var(--color-primary);
+}
+
+/* UI ADD (border kartu ikut status): selaras dengan status-badge di
+   head kartu. Sengaja pakai warna TEXT status (lebih gelap/pekat)
+   untuk border, bukan warna BG status (terlalu pucat buat garis 1px
+   supaya tetap kelihatan), lihat token warna status di variables.css.
+   Root <div> komponen parameter-card.blade.php perlu dapat class
+   tambahan parameter-card--{status} (normal/peringatan/kritis) supaya
+   ini aktif. */
+.parameter-card--peringatan { border-color: var(--color-status-warning-text); }
+.parameter-card--kritis { border-color: var(--color-status-critical-text); }
+
+/* Highlight update data: dipicu dashboard-polling.js (flashElement())
+   tiap ada data baru DAN nilainya benar-benar berubah — kedip
+   background sebentar (~450ms), TANPA animasi angka "menghitung naik"
+   (bisa menyesatkan untuk data kualitas udara, harus tampil akurat).
+
+   REUSABLE: class generik, dipakai juga di summary-bar & info-panel
+   (bukan cuma parameter card) — 1 @keyframes untuk semua. */
+.value-flash {
+  animation: value-flash 0.9s ease;
+}
+
+@keyframes value-flash {
+  0% { background-color: var(--color-surface); }
+  30% { background-color: var(--color-chip-bg); }
+  100% { background-color: var(--color-surface); }
+}
+
+.parameter-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+  flex: 0 0 auto;
+}
+
+.parameter-card__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-base);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.parameter-card__label .ico { color: var(--color-primary); flex-shrink: 0; }
+
+/* Angka utama & 3 statistik di-tengahkan (dulu rata kiri default),
+   angka dibesarkan (--text-display 32px -> 38px, cuma dipakai di sini).
+   Blok ini flex:1 (parent .parameter-card flex column) + align-items:center
+   supaya angka turun ke tengah kartu (bukan nempel header), MIN/RATA-RATA/
+   MAKS otomatis terdorong ke dasar tanpa celah — tanpa height/margin manual. */
+.parameter-card__value {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-display);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.1;
+  text-align: center;
+  margin-top: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.parameter-card__value--kritis { color: var(--color-status-critical-text); }
+
+.parameter-card__unit {
+  font-size: var(--text-h2);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  margin-left: 4px;
+}
+
+.parameter-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-sm);
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.parameter-card__stat-label {
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
+}
+
+/* UI FIX (Mitchel: "ukuran font disesuaikan aja"): dinaikkan dari
+   --text-caption (12px) -> --text-body (14px) — dengan kartu sekarang
+   mengisi tinggi penuh (flex, lihat atas), angka MIN/RATA-RATA/MAKS
+   ada lebih banyak napas vertikal di dasar kartu, jadi ukuran kecil
+   sebelumnya terlihat kurang seimbang dibanding angka utama yang
+   besar. */
+.parameter-card__stat-value {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+/* Kartu parameter DIBALIK (animasi 3D) — depan angka (.parameter-card),
+   belakang grafik (.parameter-chart-card). Dipicu tombol refresh
+   (.view-toggle-btn) di summary-bar. SATU class `is-flipped` di root
+   [data-parameter-view] (parameter-view-toggle.js) membalik KE-6 kartu
+   bersamaan, tanpa state per-kartu. Ini MENGGANTIKAN 2 percobaan
+   sebelumnya (tabel ringkasan, lalu grid grafik terpisah) — sudah
+   dihapus total. */
+.parameter-flip-card {
+  perspective: 1200px;
+/* BUG FIX (ikon arrows-rotate sempat hilang saat kartu dibalik):
+     perspective+rotateY 3D bikin browser (Chromium) kadang salah hitung
+     compositing layer elemen TETANGGA yang tidak ikut transform,
+     termasuk .view-toggle-btn walau tidak bersarang di DOM.
+     isolation:isolate memberi kartu ini stacking context sendiri
+     supaya rendering 3D-nya tidak "bocor" ke elemen lain. */
+  isolation: isolate;
+}
+
+.parameter-flip-card__inner {
+  position: relative;
+  width: 100%;
+  min-height: 230px;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+}
+
+[data-parameter-view].is-flipped .parameter-flip-card__inner {
+  transform: rotateY(180deg);
+}
+
+.parameter-flip-card__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.parameter-flip-card__face--back { transform: rotateY(180deg); }
+
+.parameter-flip-card__face .parameter-card,
+.parameter-flip-card__face .parameter-chart-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Sisi belakang kartu — grafik tren 10 titik data terakhir + sumbu jam
+   (bawah) & sumbu nilai (samping), lihat
+   components/dashboard/parameter-chart-card.blade.php. */
+.parameter-chart-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease; /* UPDATE
+    (permintaan langsung Mitchel): hover halus, konsisten dengan sisi
+    depan (.parameter-card:hover) — TIDAK pakai translateY seperti sisi
+    depan supaya tidak "goyang" pas kursor lagi presisi hover titik
+    grafik di dalamnya. */
+}
+
+.parameter-chart-card:hover {
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.12);
+  border-color: var(--color-primary);
+}
+
+.parameter-chart-card__trend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.parameter-chart-card__trend--up { color: var(--color-status-critical-text); background: var(--color-status-critical-bg); }
+.parameter-chart-card__trend--down { color: var(--color-status-normal-text); background: var(--color-status-normal-bg); }
+.parameter-chart-card__trend--flat { color: var(--color-text-secondary); background: var(--color-chip-bg); }
+
+/* Trend "naik" dikasih warna sama dengan status kritis (bukan berarti
+   parameter itu SELALU buruk kalau naik — PM10/TVOC naik memang buruk,
+   tapi ini cuma indikator ARAH garis, bukan penilaian baik/buruk per
+   parameter; disederhanakan supaya konsisten & tidak butuh logic
+   per-parameter tambahan). */
+
+/* UPDATE (permintaan langsung Mitchel: "10 titik, biar jelas & mudah
+   dibaca"): tinggi SVG dinaikkan (64px -> 120px) supaya ada ruang untuk
+   sumbu jam di bawah & sumbu nilai di samping tanpa berdesakan — viewBox
+   di Blade 280x140 (rasio ~2:1), preserveAspectRatio="xMidYMid meet"
+   supaya teks label TIDAK gepeng/melar ketika lebar kartu berubah
+   (beda dari versi sebelumnya yang pakai preserveAspectRatio="none",
+   itu cuma aman selama isinya cuma garis polos tanpa teks). */
+.parameter-chart-card__svg {
+  width: 100%;
+  height: 120px;
+  display: block;
+  margin: var(--space-xs) 0;
+  overflow: visible;
+  transition: opacity 0.15s ease;
+}
+
+/* UPDATE (permintaan langsung Mitchel: grafik dapat titik baru otomatis
+   saat polling): dipakai public/assets/js/parameter-chart-live.js
+   sesaat sebelum & sesudah redraw isi grafik, supaya perubahan terasa
+   sebagai fade halus, bukan "meloncat" tiba-tiba. */
+.parameter-chart-card__svg--updating {
+  opacity: 0.35;
+}
+
+/* Pembungkus <svg> — position:relative supaya tooltip klik
+   (.parameter-chart-card__tooltip, position:absolute) bisa ditempatkan
+   presisi relatif terhadap grafik ini, bukan melayang ke seluruh
+   halaman (permintaan langsung Mitchel: "titik diklik muncul
+   angkanya"). Lihat public/assets/js/parameter-chart-live.js untuk
+   logic penempatannya. */
+.parameter-chart-card__svg-wrap {
+  position: relative;
+}
+
+.parameter-chart-card__tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  margin-top: -8px;
+  background: var(--color-text-primary);
+  color: #fff;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: var(--radius-input);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.18);
+  z-index: 5;
+}
+
+.parameter-chart-card__tooltip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-top-color: var(--color-text-primary);
+}
+
+.parameter-chart-card__gridline {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.parameter-chart-card__axis-label {
+  font-size: 8px;
+  fill: var(--color-text-secondary);
+  font-family: var(--font-base);
+}
+
+/* TODO #7 — teks "area grafik polos" saat alat mati (deviceAlive===false,
+   lihat parameter-chart-card.blade.php). Reuse token warna teks sekunder
+   yang sama seperti .empty-state (bukan token baru). */
+.parameter-chart-card__empty-text {
+  font-size: 9px;
+  fill: var(--color-text-secondary);
+  font-family: var(--font-base);
+}
+
+.parameter-chart-card__line {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* TODO #3 — garis ambang baku mutu (pm10 > 74 / pm25 > 54, lihat
+   MasterBakuMutu & MonitoringService::buildParameters()). Putus-putus
+   supaya beda jelas dari garis data asli (.parameter-chart-card__line
+   di atas, solid), warna pakai token kritis yang SUDAH ADA
+   (--color-status-critical-text, design.md §2.1) — bukan token baru.
+   Tanpa label teks (dikonfirmasi langsung Mitchel). */
+.parameter-chart-card__threshold-line {
+  stroke: var(--color-status-critical-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.parameter-chart-card__dot {
+  fill: var(--color-primary);
+  transition: r 0.15s ease; /* UPDATE (permintaan langsung Mitchel):
+    titik membesar halus saat disorot — lihat .parameter-chart-card__point:hover
+    di bawah. */
+}
+
+/* Lingkaran tak kelihatan (fill transparan) yang lebih besar dari titik
+   aslinya, jadi target hover-nya lega (radius 9 vs titik asli cuma
+   ~2-3px) — tanpa ini, hover cuma "kena" kalau kursor pas banget di
+   tengah titik kecil, hampir mustahil dipakai. */
+.parameter-chart-card__dot-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.parameter-chart-card__point:hover .parameter-chart-card__dot {
+  r: 5;
+}
+
+.parameter-chart-card__point:hover .parameter-chart-card__dot--current {
+  r: 5.5;
+}
+
+/* Titik terbaru (paling kanan, pembacaan "sekarang") ditonjolkan —
+   lingkaran putih di dalam + cincin warna primer di luar, supaya mata
+   langsung nemu titik terkini di antara 10 titik tanpa perlu mikir. */
+.parameter-chart-card__dot--current {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  transition: r 0.15s ease;
+}
+
+/* Titik naik/turun >=25% dari titik sebelumnya = spike, warna amber
+   (token status-badge peringatan, bukan token baru), radius lebih besar
+   (diatur inline di parameter-chart-live.js). PENTING: blok ini SENGAJA
+   ditulis SETELAH .parameter-chart-card__dot--current di atas, supaya
+   warna spike menang kalau titik yang sama juga titik terbaru (2 class
+   sama spesifisitas, urutan source yang menentukan) — jangan dipindah
+   ke sebelum --current. */
+.parameter-chart-card__dot--spike {
+  fill: var(--color-status-warning-text);
+}
+
+.parameter-chart-card__point:hover .parameter-chart-card__dot--spike {
+  r: 5.5;
+}
+
+.parameter-chart-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-sm);
+}
+
+.parameter-chart-card__value {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.parameter-chart-card__value--kritis { color: var(--color-status-critical-text); }
+
+/* ========================================================================
+   9. SUMMARY BAR
+   ===================================================================== */
+/* UPDATE (permintaan langsung Mitchel): box-shadow sebelumnya pakai
+   --shadow-card (0 1px 3px, opacity 6%) — di atas background halaman
+   yang juga terang, efeknya nyaris tidak kelihatan sama sekali. Area
+   pemilihan sensor ini (summary-bar) dipakai sama di Dashboard Public
+   & Dashboard Admin (components/dashboard/summary-bar.blade.php, prop
+   $variant), jadi cukup 1 aturan di sini utk berlaku ke keduanya.
+   Nilai baru masih "tipis" (opacity rendah), cuma cukup terlihat. */
+.summary-bar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.10);
+  padding: var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.summary-bar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+/* Catatan: .view-toggle-btn (tombol arrows-rotate) JUGA ada di dalam
+   .summary-bar__left, tapi warnanya SENGAJA di-override balik lewat
+   `color: inherit` di .view-toggle-btn .ico (lihat §9 dekat
+   .view-toggle-btn) — supaya ikonnya ikut state warna tombolnya sendiri
+   (abu2/biru saat hover/putih saat aktif), bukan dipaksa biru terus oleh
+   rule di bawah ini. Riwayat bug: sebelum di-override, ikon jadi biru
+   solid di atas background biru saat tombol aktif (tidak kelihatan). */
+.summary-bar__left .ico { color: var(--color-primary); }
+
+/* Dropdown pemilih perangkat (sama persis di Dashboard Public & Admin,
+   summary-bar.blade.php). Dibungkus jadi pill sendiri (background
+   putih, border tipis, box-shadow terpisah) — dulu transparan tanpa
+   border, tidak terlihat seperti elemen yang bisa diklik. */
+.device-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.10);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.device-select:hover,
+.device-select:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.14);
+}
+
+.device-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  font-weight: 600;
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+  padding: 8px var(--space-xl) 8px var(--space-sm);
+  cursor: pointer;
+}
+
+.device-select .ico {
+  position: absolute;
+  right: var(--space-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-text-secondary);
+}
+
+/* Tombol "reverse" (ikon rotate-ccw) — components/dashboard/summary-bar.blade.php,
+   di samping dropdown perangkat (permintaan langsung Mitchel): menekannya
+   membalik 6 kartu parameter jadi tampilan grafik tren 5 data terakhir,
+   untuk melihat data sebelumnya. Dipakai sama persis di Dashboard Public
+   & Dashboard Admin. SATU ikon saja (tidak seperti versi sebelumnya yang
+   render 2 ikon table/grid) — status aktif/nonaktif cukup ditandai lewat
+   rotasi ikon 180° berdasar [aria-pressed] (lihat
+   public/assets/js/parameter-view-toggle.js, cukup toggle atribut). */
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  color: var(--color-text-secondary);
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.10);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  /* BUG FIX (ikon arrows-rotate sempat "hilang" saat kartu dibalik ke
+     grafik — lihat catatan lengkap di .parameter-flip-card): posisi +
+     stacking context eksplisit di sini memastikan tombol ini SELALU
+     tetap di lapisan render paling atas miliknya sendiri, terlepas dari
+     compositing 3D apa pun yang terjadi di kartu-kartu parameter. */
+  position: relative;
+  z-index: 1;
+}
+
+.view-toggle-btn:hover,
+.view-toggle-btn:focus-visible {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.14);
+}
+
+.view-toggle-btn[aria-pressed="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.view-toggle-btn .ico {
+/* BUG FIX (ikon arrows tertimpa warna biru saat aktif):
+     .summary-bar__left .ico (spesifisitas 2 class) memaksa SEMUA ikon
+     di situ jadi biru lewat color — menang atas warna putih dari
+     .view-toggle-btn[aria-pressed="true"], jadi ikon "hilang" (biru di
+     atas biru) saat tombol aktif. Fix: `color: inherit` sama-sama 2
+     class TAPI ditulis belakangan di file ini, menang lewat urutan
+     sumber — ikon sekarang ikut warna tombolnya sendiri di tiap state. */
+  color: inherit;
+  transition: transform 0.2s ease;
+}
+
+.view-toggle-btn[aria-pressed="true"] .ico {
+  transform: rotate(-180deg);
+}
+
+.summary-bar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.summary-bar__stat { text-align: right; }
+
+.summary-bar__stat-label {
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.summary-bar__stat-value {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* ========================================================================
+   10. INFO PANEL
+   ===================================================================== */
+.info-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+}
+
+.info-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+}
+
+/* Blok "Informasi Perangkat" & "Informasi Pemantauan" — dipakai lewat
+   @include('components.dashboard.info-panel', ...) di KEDUA halaman
+   Dashboard Public (dashboard-public.blade.php) & Home Admin
+   (dashboard-admin.blade.php) dengan markup + kelas CSS yang sama
+   persis, jadi tipografinya sudah otomatis identik di kedua halaman.
+   font-family dipin eksplisit (bukan cuma warisan dari body) supaya
+   tidak ada celah selisih tampilan di kemudian hari (design.md §5.4). */
+.info-panel__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-base);
+  font-size: var(--text-h2);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: var(--space-sm);
+}
+
+.info-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-md);
+}
+
+.info-panel__row:last-child { border-bottom: none; }
+
+.info-panel__row-label {
+  font-family: var(--font-base);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.info-panel__row-value {
+  font-family: var(--font-base);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  text-align: right;
+}
+
+/* UI ADD (live dot pulse): denyut halus 2.4 detik/siklus lewat box-shadow
+   yang membesar & memudar — dipilih box-shadow (bukan transform:scale)
+   supaya ukuran dot sendiri tidak berubah (tetap presisi 8px), cuma
+   "aura"-nya yang berdenyut. Dot offline TIDAK ikut berdenyut (kondisi
+   diam = wajar untuk sensor yang sedang tidak live), penanda visualnya
+   cukup dari warna abu (--color-offline) yang sudah ada. */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-live-dot);
+  margin-right: var(--space-xs);
+  animation: live-dot-pulse 2.4s ease-in-out infinite;
+}
+
+.live-dot--offline { background: var(--color-offline); animation: none; }
+
+@keyframes live-dot-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(30, 138, 76, 0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(30, 138, 76, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(30, 138, 76, 0); }
+}
+
+/* ========================================================================
+   11. AUTH — LOGIN CARD
+   ===================================================================== */
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  padding: var(--space-lg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-xl) var(--space-lg);
+  text-align: center;
+}
+
+.login-card__title {
+  font-size: var(--text-h1);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 2px;
+}
+
+.login-card__subtitle {
+  font-size: var(--text-h2);
+  font-weight: 600;
+  color: var(--color-primary);
+  margin: 0 0 var(--space-xs);
+}
+
+.login-card__desc {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-lg);
+}
+
+/* reCAPTCHA v2 punya lebar TETAP ~304px (iframe Google, tidak bisa
+   full-width) — dibungkus .form-field (rata kiri) bikin widget nempel
+   kiri dengan sisa ruang kosong di kanan. Class KHUSUS ini nge-center
+   widget lewat flexbox, rapi & simetris berapa pun lebar card. */
+.login-card__recaptcha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.login-card__recaptcha .form-field__error {
+  text-align: center;
+  margin-top: var(--space-xs);
+}
+
+.form-field { text-align: left; margin-bottom: var(--space-md); }
+
+.form-field__label {
+  display: block;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-xs);
+}
+
+.form-field__input,
+.form-field__select,
+.form-field__textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  padding: 10px var(--space-sm);
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+
+.form-field__input::placeholder { color: #A7B0BC; }
+
+.form-field__input.is-invalid { border-color: var(--color-status-critical-text); }
+
+/* UPDATE: toggle show/hide password (ikon mata) di login-card.blade.php.
+   Wrapper position:relative supaya tombol mata (position:absolute) bisa
+   nempel di kanan-dalam input, tanpa ganggu layout .form-field lain --
+   pola position:relative + absolute-child yang sama dipakai
+   searchable-input.blade.php untuk panel dropdown-nya. */
+.form-field__input-wrapper { position: relative; }
+
+.form-field__input-wrapper .form-field__input {
+  /* Beri ruang di kanan supaya teks/placeholder tidak ketiban ikon */
+  padding-right: 40px;
+}
+
+.form-field__toggle-password {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary, #6B7280);
+  cursor: pointer;
+  border-radius: var(--radius-input);
+}
+
+.form-field__toggle-password:hover { color: var(--color-text-primary); }
+
+.form-field__toggle-password:focus-visible {
+  outline: 2px solid var(--color-primary, #2563EB);
+  outline-offset: 1px;
+}
+
+/* Dua ikon (mata terbuka / mata coret) dirender sekaligus, ditampilkan
+   gantian pakai CSS -- lebih ringan daripada JS render ulang SVG tiap
+   klik. Default: password disembunyikan -> ikon "mata terbuka" (ajakan
+   klik untuk MENAMPILKAN) yang tampil. */
+.form-field__toggle-password-icon { display: none; }
+.form-field__toggle-password-icon--show { display: flex; }
+
+/* Saat JS toggle-password.js menambah class .is-visible (password lagi
+   ditampilkan sebagai teks) -> baru ikon "mata coret" yang tampil. */
+.form-field__toggle-password.is-visible .form-field__toggle-password-icon--show { display: none; }
+.form-field__toggle-password.is-visible .form-field__toggle-password-icon--hide { display: flex; }
+
+/* UPDATE (permintaan langsung Mitchel: "dropdown masih berantakan,
+   harus muncul di bawah aja & ada desain jangan polos"): <datalist>
+   native diganti panel kustom (components/report/searchable-input.blade.php,
+   public/assets/js/searchable-select.js). Pembungkus position:relative
+   supaya panel (position:absolute) SELALU nempel persis di bawah input
+   ini, tidak pernah "di samping" seperti keluhan Mitchel soal
+   <datalist> bawaan browser. */
+.searchable-select {
+  position: relative;
+}
+
+.searchable-select__input {
+  padding-right: 34px; /* ruang buat chevron supaya teks ketikan tidak tertimpa */
+}
+
+.searchable-select__chevron {
+  position: absolute;
+  right: var(--space-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-text-secondary);
+}
+
+.searchable-select__panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px 0;
+  z-index: 30;
+  list-style: none;
+  margin-left: 0;
+}
+
+.searchable-select__option {
+  padding: 8px var(--space-sm);
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.searchable-select__option:hover,
+.searchable-select__option.is-active {
+  background: var(--color-chip-bg);
+  color: var(--color-primary);
+}
+
+.searchable-select__empty {
+  padding: 8px var(--space-sm);
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+.form-field__error {
+  font-size: var(--text-caption);
+  color: var(--color-status-critical-text);
+  margin-top: var(--space-xs);
+}
+
+.form-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+.form-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+  font-size: var(--text-caption);
+}
+
+.form-checkbox { display: flex; align-items: center; gap: var(--space-xs); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  border-radius: var(--radius-input);
+  padding: 10px var(--space-md);
+  font-size: var(--text-body);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:hover { text-decoration: none; }
+
+.btn--primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.btn--primary:hover { background: var(--color-primary-dark); }
+
+.btn--outline {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.btn--outline:hover { background: var(--color-chip-bg); }
+
+.btn--block { width: 100%; }
+
+.btn + .btn { margin-top: var(--space-sm); }
+
+.btn-row { display: flex; gap: var(--space-sm); }
+.btn-row .btn { flex: 1; margin-top: 0; }
+
+.auth-shell__footer {
+  margin-top: var(--space-lg);
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* ========================================================================
+   12. REPORT — FILTER PANEL, TABLE, ICON ACTION BUTTON
+   ===================================================================== */
+.filter-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.filter-panel__title {
+  font-size: var(--text-label);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 var(--space-md);
+}
+
+.filter-panel__row {
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.filter-panel__search {
+  position: relative;
+  flex: 2 1 260px;
+}
+
+.filter-panel__search .ico {
+  position: absolute;
+  left: var(--space-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+}
+
+.filter-panel__search input { padding-left: 36px; }
+
+.filter-panel__select { flex: 1 1 160px; }
+
+.filter-panel__actions { display: flex; gap: var(--space-sm); }
+
+.card-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+}
+
+.table-scroll { overflow-x: auto; }
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+
+.report-table th {
+  text-align: left;
+  font-size: var(--text-label);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-sm) var(--space-sm);
+}
+
+.report-table td {
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-sm) var(--space-sm);
+  vertical-align: middle;
+}
+
+.report-table tbody tr:last-child td { border-bottom: none; }
+
+/* TODO #4 SELESAI (Fase 3, permintaan langsung Mitchel: "nama
+   perusahaan yang kepanjangan dipotong"): dipakai di kolom Nama
+   Perusahaan report-table.blade.php, dibarengi atribut title="" di
+   <td>-nya (native browser tooltip, tanpa perlu JS tambahan) supaya
+   nama lengkap tetap kebaca kalau di-hover. max-width dibatasi
+   supaya kolom Lokasi Titik Sampling & Jam Pengambilan Sampling yang
+   baru ditambahkan tetap kebagian ruang, tidak keserobot 1 kolom
+   nama perusahaan yang panjang. */
+.report-table__truncate {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.report-table__empty {
+  text-align: center;
+  color: var(--color-text-secondary);
+  padding: var(--space-xl) var(--space-md);
+}
+
+/* Kolom Aksi History: dulu width:150px pas-pasan untuk 4 ikon (gampang
+   kelihatan mepet). Sekarang th/td rata tengah, white-space:nowrap
+   (4 ikon tidak pernah pecah baris), lebar sedikit dilonggarkan. */
+.report-table__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  white-space: nowrap;
+}
+
+/* <form> pembungkus tombol Hapus (wajib <form>, bukan <a>, supaya bisa
+   kirim @method('DELETE') — lihat report-table.blade.php) ikut jadi
+   flex item biasa di .report-table__actions, disamakan tinggi &
+   dihapus margin browser bawaan supaya sejajar rapi dengan ikon lain. */
+.report-table__delete-form {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+
+.icon-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  font: inherit; /* dipakai untuk <a> maupun <button> (prop `as` di
+                    icon-action-button.blade.php) — reset tampilan
+                    default <button> supaya identik dengan versi <a>. */
+}
+
+.icon-action-button--view { color: var(--color-primary); }
+.icon-action-button--download { color: var(--color-text-secondary); }
+.icon-action-button--csv { color: var(--color-status-normal-text); }
+.icon-action-button--edit { color: var(--color-text-primary); }
+.icon-action-button--delete { color: var(--color-status-critical-text); }
+.icon-action-button--delete:hover { background: var(--color-status-critical-bg); }
+.icon-action-button:hover { background: var(--color-chip-bg); }
+
+/* ========================================================================
+   13. REPORT FORM & PREVIEW PANEL (Pengaturan Laporan)
+   ===================================================================== */
+.split-view {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+#report-form-panel,
+#report-preview-panel {
+  padding: var(--space-lg);
+}
+
+#report-form-panel .form-field { margin-bottom: var(--space-lg); }
+
+.report-form__title,
+.report-preview-panel__title {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 4px;
+}
+
+.report-panel__subtitle {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-md);
+}
+
+.report-preview-panel__body {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-input);
+  min-height: 320px;
+  background: var(--color-bg);
+  overflow: auto;
+}
+
+/* #preview-live SEKARANG selalu tampil sejak halaman dimuat (elemen
+   .report-preview-panel__placeholder & rule [hidden] SUDAH DIHAPUS
+   dari markup, jadi rule CSS-nya juga dihapus). Kalau nanti perlu
+   sembunyikan lagi, jangan salin rule lama dari histori git begitu
+   saja — cek dulu apakah keputusan "selalu tampil" ini masih berlaku. */
+.pdf-preview-mini[hidden] {
+  display: none;
+}
+
+/* .pdf-preview-mini dibungkus jadi kartu putih "lembar kertas"
+   (background surface, radius kecil, border+margin) — dulu duduk
+   polos di atas background abu-abu, terasa mengambang. Konsisten
+   dengan .print-preview-page (§14), versi mini.
+
+   Teknik lama transform:scale(0.72)+width:139% rapuh, sering motong
+   teks di tepi (dilaporkan Mitchel). Diganti: semua ukuran pdf-* pakai
+   CSS custom property (var --text-N / --space-N / --pdf-header-N, §10),
+   jadi cukup override nilai variable lebih kecil di scope ini — tanpa
+   transform, tanpa lebar buatan, layout dihitung natural oleh browser. */
+.pdf-preview-mini {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  margin: var(--space-sm);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+  --text-display: 20px;
+  --text-h1: 13px;
+  --text-h2: 12px;
+  --text-body: 10px;
+  --text-caption: 9px;
+  --text-label: 8px;
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  /* UI FIX (permintaan langsung Mitchel: "logo dikecilkan, tulisan
+     disesuaikan biar berimbang"): logo 110x32/cell122 -> 78x23/cell88
+     (rasio ~3.4:1 dipertahankan, sama seperti sebelumnya). Ruang yang
+     dibebaskan dari pengecilan logo ini dipakai buat menaikkan
+     --pdf-header-title-size di bawah (8px -> 10px) supaya judul tidak
+     kelihatan kekecilan lagi, TETAP 1 baris (white-space: nowrap masih
+     berlaku, lihat .pdf-report-header__title di bawah). */
+  --pdf-header-logo-width: 78px;
+  --pdf-header-logo-height: 23px;
+  --pdf-header-cell-width: 88px;
+  --pdf-header-title-size: 10px;
+  --pdf-meta-label-width: 92px; /* UI FIX: dinaikkan dari 78px — label "Tanggal / Jam Selesai" lebih panjang dari label lama */
+  --pdf-meta-size: 8px;
+  --pdf-table-size: 7px;
+  --pdf-stats-title-size: 10px;
+  --pdf-stats-size: 8px;
+  --pdf-notes-label-size: 8px;
+  --pdf-signature-size: 8px;
+  --pdf-footer-size: 7px;
+}
+
+.pdf-preview-mini .pdf-report-header-table,
+.pdf-preview-mini .pdf-metadata-grid { margin-bottom: var(--space-sm); }
+
+/* ========================================================================
+   14. PRINT PREVIEW (halaman penuh, versi layar)
+   ===================================================================== */
+.print-preview-shell {
+  min-height: 100vh;
+  background: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.print-preview-topbar {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-sm) var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.print-preview-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+/* Tombol "Kembali" (permintaan langsung Mitchel: di samping judul
+   "Preview Laporan") — mengarah ke Pengaturan Laporan, lihat catatan di
+   layout/print-preview.blade.php kenapa route() bukan history.back(). */
+.print-preview-topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  padding: 6px var(--space-sm);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.print-preview-topbar__back:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-chip-bg);
+  text-decoration: none;
+}
+
+.print-preview-topbar__title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.print-preview-topbar__download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-input);
+  background: var(--color-primary);
+  color: #fff;
+  cursor: pointer;
+  border: none;
+}
+
+.print-preview-topbar__download:hover { background: var(--color-primary-dark); }
+
+/* Mockup preview di layar dibuat menyerupai rasio A4 (210x297mm ≈
+   794x1123px @96dpi, box-sizing:border-box) — dulu cuma max-width:820px
+   tanpa rasio, jadi bentuknya kotak sembarang. PDF asli SUDAH A4
+   (->setPaper('a4','portrait') di @generatePdf), ini cuma perbaikan
+   visual mockup. Di layar sempit, tinggi dilepas supaya tidak overflow. */
+/* Padding di sini disamakan dengan margin @page di pdf.css (dikonversi
+   ke px, skala 794px:210mm ≈3.78px/mm) supaya preview layar benar-benar
+   mencerminkan margin PDF asli ("preview layar = PDF asli"), bukan 1
+   nilai --space-xl rata di 4 sisi seperti dulu.
+
+   Margin PDF final: SERAGAM 15mm di semua sisi KECUALI atas 20mm
+   (footer dihapus, TODO #6) -> padding di sini: atas 76px (20mm),
+   kanan/kiri/bawah 57px (15mm), skala sama ≈3.78px/mm. KALAU nilai
+   margin di pdf.css diubah lagi, hitung ulang & update juga di sini. */
+.print-preview-page {
+  width: 794px;
+  max-width: 100%;
+  min-height: 1123px;
+  box-sizing: border-box;
+  margin: var(--space-lg) auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  padding: 76px 57px 57px;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 860px) {
+  .print-preview-page { min-height: auto; }
+}
+
+/* FIX (peringatan "gagal hitung statistik"/"tidak ada data" di Preview
+   Laporan, lihat report/preview-laporan.blade.php): .flash-banner biasa
+   melebar penuh mengikuti .print-preview-shell (flex column, stretch
+   default) — di sini disamakan lebar & posisinya (794px, center) dengan
+   .print-preview-page di bawahnya supaya sejajar, bukan full-bleed. */
+.print-preview-warning {
+  width: 794px;
+  max-width: 100%;
+  margin: var(--space-lg) auto 0;
+}
+
+/* Kalau admin coba Ctrl+P langsung dari layar Preview Laporan (bukan lewat
+   tombol unduh PDF), tetap dipotong per-halaman sama seperti PDF asli. */
+@media print {
+  .print-preview-topbar { display: none; }
+  .print-preview-page { border: none; box-shadow: none; page-break-after: always; }
+  .print-preview-page:last-child { page-break-after: auto; }
+}
+
+/* Struktur pdf-* di bawah ini dipakai bersama oleh preview layar (halaman
+   ini) & template DomPDF (resources/views/pdf/). Versi DomPDF PUNYA CSS
+   independen (inline/table-based, lihat pdf-*.css bila diperlukan nanti) —
+   style di sini HANYA untuk preview di layar, design.md §10. */
+/* Catatan: bagian pdf-* di bawah SENGAJA ditulis dengan <table> (bukan
+   flexbox/grid) walau ini style untuk preview layar juga — supaya markup
+   yang sama persis bisa dipakai ulang tanpa perubahan oleh template
+   DomPDF (resources/views/pdf/), yang tidak mendukung flexbox/grid modern
+   (design.md §10). Jangan ganti struktur ini ke flex/grid. */
+/* Ukuran-ukuran di bawah ini SENGAJA lewat custom property (bukan angka
+   px langsung) supaya bisa di-downscale dengan aman & rapi di preview
+   mini panel Pengaturan Laporan lewat scope .pdf-preview-mini di bawah —
+   tanpa transform:scale (yang gampang bikin teks kepotong/berantakan). */
+/* Token --pdf-* di bawah disamakan PERSIS dengan angka literal di
+   pdf.css (file yang benar-benar dipakai DomPDF) — dulu sebagian pakai
+   var(--text-caption)/--text-h2)/--text-body) generik yang NILAINYA
+   BEDA dari pdf.css (mis. judul header 18px vs 16px), jadi preview
+   layar terlihat sedikit beda dari PDF yang benar-benar terunduh.
+   Token ini KHUSUS komponen pdf-*, tidak dipakai komponen lain. Kalau
+   pdf.css berubah, update juga nilai di sini. */
+/* Token ukuran logo: dulu 1 ukuran + rasio tetap 0.78 (cocok logo lama
+   yang persegi 1:1) — kemenperin.png/bbspjis.png SEKARANG landscape
+   (≈3.37:1 / ≈3.60:1), dipaksa ke rasio lama bikin gambar stretch tidak
+   proporsional (DomPDF tidak dukung object-fit sama sekali). Sekarang
+   lebar+tinggi eksplisit dengan rasio ~3.4:1 mendekati rasio asli kedua
+   logo. */
+:root {
+/* Logo diperkecil 184x54/cell196 -> 130x38/cell142 (rasio ~3.4:1
+     dipertahankan), ruang yang dibebaskan dipakai menaikkan
+     --pdf-header-title-size (9px -> 13px, tetap 1 baris/nowrap). Hitung
+     ruang: halaman 794px - padding 57px×2 = konten 680px; 2 kolom logo
+     @142px = 284px + padding 16px×2×2 = 316px total sisi, kolom judul
+     dapat ~364px (naik dari ~256px), cukup untuk 13px. Mini preview
+     diseimbangkan proporsional sama. */
+  --pdf-header-logo-width: 130px;
+  --pdf-header-logo-height: 38px;
+  --pdf-header-cell-width: 142px;
+  --pdf-header-title-size: 13px;
+  --pdf-meta-label-width: 150px; /* UI FIX: dinaikkan dari 130px — label "Tanggal / Jam Mulai"/"Tanggal / Jam Selesai" lebih panjang dari label lama (Tanggal/Jam Mulai/Jam Selesai terpisah) */
+  --pdf-meta-size: 11px;
+  --pdf-table-size: 10px;
+  --pdf-stats-title-size: 15px;
+  --pdf-stats-size: 11px;
+  --pdf-notes-label-size: 12px;
+  --pdf-signature-size: 11px;
+  --pdf-footer-size: 10px;
+}
+
+.pdf-report-header-table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-md); border-bottom: 2px solid var(--color-text-primary); }
+.pdf-report-header-table td { border: none; padding: 0 0 var(--space-md); vertical-align: middle; }
+/* Header PDF: 3 kolom — logo Kemenperin KIRI, logo BBSPJIS KANAN,
+   judul TENGAH (rata tengah). Kedua sel logo lebar/ukuran SAMA
+   (--pdf-header-cell-width/--pdf-header-logo-width/height, pas untuk
+   rasio KEDUA logo sekaligus). Lihat pdf-report-header.blade.php —
+   WAJIB diubah bersamaan di app.css & pdf.css kalau berubah lagi. */
+.pdf-report-header-table .pdf-report-header__logo-cell { width: var(--pdf-header-cell-width); text-align: center; }
+.pdf-report-header-table .pdf-report-header__logo-cell--left { padding-left: var(--space-md); }
+.pdf-report-header-table .pdf-report-header__logo-cell--right { padding-right: var(--space-md); }
+.pdf-report-header__logo { width: var(--pdf-header-logo-width); height: var(--pdf-header-logo-height); object-fit: contain; display: inline-block; }
+.pdf-report-header__logo--placeholder { display: inline-block; width: var(--pdf-header-logo-width); height: var(--pdf-header-logo-height); background: var(--color-chip-bg); border-radius: var(--radius-input); }
+.pdf-report-header__title-cell { text-align: center; }
+/* UI FIX (permintaan langsung Mitchel: "tulisan header dikecilkan
+   supaya 1 baris saja"): nowrap ditambahkan sebagai JAMINAN judul
+   TIDAK PERNAH wrap ke baris ke-2 lagi di ke-3 konteks (mini/preview
+   layar/PDF) — font-size pengecilan sendiri ada di scope masing2
+   (.pdf-preview-mini di atas & :root di bawah, PDF di pdf.css). */
+.pdf-report-header__title { font-size: var(--pdf-header-title-size); font-weight: 700; line-height: 1.25; margin: 0; white-space: nowrap; }
+
+.pdf-metadata-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pdf-meta-size);
+  margin-bottom: var(--space-md);
+}
+
+/* UI FIX (lihat pdf-metadata-grid.blade.php): kolom kiri & kanan
+   sekarang masing-masing <table> bersarang sendiri (.pdf-metadata-grid__inner)
+   di dalam <td class="pdf-metadata-grid__col"> tabel luar — supaya
+   jumlah baris 1 kolom tidak lagi memaksa tinggi baris kolom lainnya
+   (akar masalah "Nama PPC" dulu turun lewat baris kosong). */
+.pdf-metadata-grid > tr > td { vertical-align: top; padding: 0; }
+.pdf-metadata-grid__col { width: 50%; }
+.pdf-metadata-grid__gap { width: var(--space-lg); }
+
+.pdf-metadata-grid__inner { width: 100%; border-collapse: collapse; }
+.pdf-metadata-grid__inner td { border: none; padding: 2px 0; vertical-align: top; }
+.pdf-metadata-grid .meta-label { font-weight: 700; width: var(--pdf-meta-label-width); white-space: nowrap; }
+.pdf-metadata-grid .meta-colon { width: 12px; }
+
+.pdf-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pdf-table-size);
+  margin-bottom: var(--space-md);
+}
+
+.pdf-data-table th,
+.pdf-data-table td {
+  border: 1px solid var(--color-border);
+  padding: 4px 6px;
+  text-align: center;
+}
+
+.pdf-data-table th { background: var(--color-bg); font-weight: 700; }
+.pdf-data-table th small { display: block; font-weight: 400; color: var(--color-text-secondary); }
+
+.pdf-statistics-table__title {
+  font-size: var(--pdf-stats-title-size);
+  font-weight: 700;
+  text-align: center;
+  margin: 0 0 var(--space-md);
+}
+
+.pdf-statistics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pdf-stats-size);
+  margin-bottom: var(--space-md);
+}
+
+.pdf-statistics-table th,
+.pdf-statistics-table td {
+  border: 1px solid var(--color-border);
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.pdf-statistics-table th { background: var(--color-bg); font-weight: 700; }
+.pdf-statistics-table td:first-child,
+.pdf-statistics-table th:first-child { text-align: left; font-weight: 700; }
+
+.pdf-notes-box { margin-bottom: var(--space-md); }
+.pdf-notes-box__label { font-size: var(--pdf-notes-label-size); font-weight: 700; margin: 0 0 var(--space-xs); }
+.pdf-notes-box__area {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  min-height: 64px;
+}
+
+.pdf-signature-block {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: var(--pdf-signature-size);
+  margin-top: var(--space-lg);
+}
+
+.pdf-signature-block td { border: none; padding: 0 var(--space-lg); vertical-align: top; width: 50%; }
+.pdf-signature-block .sig-space { height: 64px; display: block; }
+
+/* .pdf-page-footer dan .pdf-page-bottom DIHAPUS (TODO #6) -- footer
+   "Halaman X dari Y" sudah tidak dipakai lagi di preview layar maupun
+   PDF asli (lihat report/preview-laporan.blade.php & public/assets/css/
+   pdf.css). --pdf-footer-size (di .pdf-preview-mini/.print-preview-page)
+   TETAP dipertahankan, masih dipakai untuk ukuran teks caption "Contoh
+   format tabel..." di report-preview-panel.blade.php, bukan footer. */
+
+/* ========================================================================
+   15. UTILITY & STATE
+   ===================================================================== */
+.text-secondary { color: var(--color-text-secondary); }
+.text-center { text-align: center; }
+.mb-0 { margin-bottom: 0; }
+
+.section-title {
+  font-size: var(--text-h1);
+  font-weight: 700;
+  margin: 0 0 var(--space-md);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-border) 25%, #EFF2F6 37%, var(--color-border) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-loading 1.4s ease infinite;
+  border-radius: var(--radius-input);
+  color: transparent !important;
+}
+
+@keyframes skeleton-loading {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--color-text-secondary);
+  padding: var(--space-xl) var(--space-md);
+  font-size: var(--text-body);
+}
+
+.offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-caption);
+  color: var(--color-offline);
+}
+
+/* ========================================================================
+   16. RESPONSIVE
+   ===================================================================== */
+@media (max-width: 1023px) {
+  .parameter-grid { grid-template-columns: repeat(2, 1fr); }
+  .info-panel-grid { grid-template-columns: 1fr; }
+  .split-view { grid-template-columns: 1fr; }
+  .app-header__nav { gap: var(--space-md); }
+}
+
+@media (max-width: 639px) {
+  .parameter-grid { grid-template-columns: 1fr; }
+  .page-main { padding: var(--space-md); }
+  /* UI FIX (header grid 3-kolom): di layar sempit, grid auto/1fr/auto
+     akan berdesakan (logo, judul, aksi berebut lebar). Turun jadi 1
+     kolom, tumpuk vertikal logo → judul → aksi, semua rata kiri
+     (judul ikut rata kiri di mobile supaya konsisten dengan baris
+     lain, bukan tetap center sendirian). */
+  .app-header__inner { grid-template-columns: 1fr; justify-items: start; }
+  .app-header__titles { text-align: left; }
+  .app-header__nav { justify-content: flex-start; overflow-x: auto; }
+  .app-header__right { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .form-field-row { grid-template-columns: 1fr; }
+  .pdf-metadata-grid { grid-template-columns: 1fr; }
+  .pdf-signature-block { grid-template-columns: 1fr; }
+  .filter-panel__row { flex-direction: column; align-items: stretch; }
+}
+
+/* =====================================================================
+   Flash Banner — notifikasi sukses/gagal dari session Laravel
+   components/layout/flash-banner.blade.php
+   ===================================================================== */
+.flash-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-input);
+  border: 1px solid transparent;
+  font-size: var(--text-body);
+  margin-bottom: var(--space-md);
+}
+
+.flash-banner--success {
+  background: var(--color-status-normal-bg);
+  border-color: var(--color-status-normal-text);
+  color: var(--color-status-normal-text);
+}
+
+.flash-banner--error {
+  background: var(--color-status-critical-bg);
+  border-color: var(--color-status-critical-text);
+  color: var(--color-status-critical-text);
+}
+
+.flash-banner span { flex: 1; color: var(--color-text-primary); }
+
+.flash-banner__close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  padding: 0 var(--space-xs);
+}
+
+/* .flash-banner--toast: notifikasi TANPA reload halaman (dipakai
+   confirm-download.js showToast(), beda dari .flash-banner biasa yang
+   server-rendered & butuh reload). Fixed di pojok kanan atas (tidak
+   mendorong layout tabel), warna sukses/gagal tetap pakai token
+   --success/--error yang sama. Auto-hilang lewat JS setTimeout (bukan
+   CSS animation) supaya durasi gampang diubah dari 1 tempat. */
+.flash-banner--toast {
+  position: fixed;
+  top: var(--space-lg);
+  right: var(--space-lg);
+  z-index: 1000;
+  min-width: 280px;
+  max-width: 360px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 0;
+}
+
+/* =====================================================================
+   Form Alert — pesan validasi ($errors bag Laravel) di atas form
+   components/report/form-errors.blade.php
+   ------------------------------------------------------------------
+   Dulu redirect back()->withErrors() tidak pernah ditampilkan di mana
+   pun — tombol Preview/Simpan/Export PDF kelihatan tidak berfungsi.
+   Token warna disamakan dengan .flash-banner--error (status-critical),
+   bedanya form-alert mendukung daftar (<ul>) untuk banyak error sekaligus.
+   ===================================================================== */
+.form-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-input);
+  border: 1px solid transparent;
+  font-size: var(--text-body);
+  margin-bottom: var(--space-md);
+}
+
+.form-alert--error {
+  background: var(--color-status-critical-bg);
+  border-color: var(--color-status-critical-text);
+  color: var(--color-status-critical-text);
+}
+
+.form-alert__body { flex: 1; color: var(--color-text-primary); }
+.form-alert--error .form-alert__body strong { color: var(--color-status-critical-text); }
+
+.form-alert__list {
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+
+.form-alert__list li { margin-bottom: 2px; }
+.form-alert__list li:last-child { margin-bottom: 0; }
+
+/* =====================================================================
+   Confirm Dialog — popup "Ya/Tidak" sebelum unduh PDF
+   components/report/confirm-dialog.blade.php, public/assets/js/confirm-download.js
+   ===================================================================== */
+.confirm-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.confirm-dialog[hidden] { display: none; }
+.confirm-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 35, 50, 0.45);
+}
+.confirm-dialog__box {
+  position: relative;
+  width: min(320px, calc(100vw - var(--space-lg)));
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+  padding: var(--space-lg);
+  text-align: center;
+}
+.confirm-dialog__title {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-xs);
+}
+.confirm-dialog__message {
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-lg);
+}
+.confirm-dialog__actions {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: center;
+}
+.confirm-dialog__actions .btn { flex: 1; }
+
+/* =====================================================================
+   Pagination — components/report/pagination.blade.php (Riwayat Laporan)
+   ===================================================================== */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  flex-wrap: wrap;
+}
+.pagination__info {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+.pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.pagination__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  text-decoration: none;
+}
+.pagination__link:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.pagination__link.is-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+.pagination__link.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
