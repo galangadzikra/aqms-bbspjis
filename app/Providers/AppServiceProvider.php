@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Telegram\Contracts\MonitoringDataSource;
+use App\Telegram\Contracts\TelegramApiClient;
+use App\Telegram\DummyMonitoringDataSource;
+use App\Telegram\TelegramBotApiClient;
+use App\Telegram\TelegramBotService;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,7 +18,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        $this->app->bind(TelegramApiClient::class, function () {
+            return new TelegramBotApiClient((string) config('telegram.bot_token'));
+        });
+
+        $this->app->bind(MonitoringDataSource::class, DummyMonitoringDataSource::class);
+
+        $this->app->bind(TelegramBotService::class, function ($app) {
+            return new TelegramBotService(
+                $app->make(TelegramApiClient::class),
+                $app->make(MonitoringDataSource::class)
+            );
+        });
     }
 
     /**
